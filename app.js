@@ -17,7 +17,8 @@ var ESPERA_TOKEN = 45000;                // Android lento passa de 8s resolvendo
 var motorista = null;   // { id, nome, stationNome }
 var COLETADOS = [];
 var passoAtual = 0;
-var modo = 'camera';
+var cameraFalhou = false;
+var lanternaLigada = false;
 var enviando = false;
 var ultimoLido = { codigo: '', quando: 0 };
 var AUDIO_CTX = null;
@@ -161,9 +162,10 @@ function mostrarPasso(passo) {
     i.classList.toggle('feita', typeof passo === 'number' && p <= passo);
   });
   $('rodapeEnvio').style.display = (passo === 2) ? 'block' : 'none';
+  document.body.classList.toggle('coletando', passo === 2);
   window.scrollTo(0, 0);
   if (passo === 1) prepararPassoBusca();
-  if (passo === 2) { prepararTurnstile(); renderizarLista(false); }
+  if (passo === 2) { cameraFalhou = false; mostrarErroCamera(); prepararTurnstile(); renderizarLista(false); }
   ajustarCamera();
   var foco = passo === 1 && !motorista ? $('inputBusca') : secao.querySelector('h1');
   if (foco && passo !== 0) foco.focus({ preventScroll: true });
@@ -261,8 +263,6 @@ function selecionarMotorista(info) {
   gravar('ajustaai_motorista', motorista);
   carregarRascunho();
   preencherMotorista();
-  modo = 'camera';
-  aplicarModo();
   irPara(2);
 }
 
@@ -292,7 +292,7 @@ var leitorCarregando = null;
 var filaCamera = Promise.resolve();
 
 function cameraDesejada() {
-  return passoAtual === 2 && modo === 'camera' && !enviando && !document.hidden;
+  return passoAtual === 2 && !cameraFalhou && !enviando && !document.hidden;
 }
 
 function ajustarCamera() {
@@ -316,6 +316,7 @@ function sincronizarCamera() {
       { facingMode: 'environment' },
       {
         fps: 10,
+        aspectRatio: 1.25,
         qrbox: function (largura, altura) {
           return {
             width: Math.max(50, Math.floor(Math.min(260, largura * 0.9))),
@@ -327,15 +328,15 @@ function sincronizarCamera() {
       function () {}
     ).then(function () {
       leitor = novo;
+      prepararLanterna();
       // se mudou de ideia enquanto a permissão estava aberta, desliga agora
       if (!cameraDesejada()) return pararCamera();
     });
   }).catch(function (e) {
     console.warn(e);
     if (!cameraDesejada()) return;
-    modo = 'lista';
-    aplicarModo();
-    mostrarToast('Não deu pra abrir a câmera. Digite ou cole os códigos.', 'erro');
+    cameraFalhou = true;
+    mostrarErroCamera();
   });
 }
 
@@ -343,23 +344,38 @@ function pararCamera() {
   if (!leitor) return;
   var atual = leitor;
   leitor = null;
+  $('btnLanterna').hidden = true;
   return atual.stop().then(function () { atual.clear(); });
 }
 
 document.addEventListener('visibilitychange', ajustarCamera);
 
-function aplicarModo() {
-  var camera = modo === 'camera';
-  $('cameraStage').style.display = camera ? 'block' : 'none';
-  document.querySelector('.dica-camera').style.display = camera ? 'block' : 'none';
-  $('btnAlternarModo').style.display = camera ? 'block' : 'none';
-  $('painelLista').style.display = camera ? 'none' : 'block';
+function mostrarErroCamera() {
+  $('cameraStage').classList.toggle('falhou', cameraFalhou);
+  $('cameraErro').hidden = !cameraFalhou;
+  document.querySelector('.dica-camera').hidden = cameraFalhou;
 }
 
-function alternarModo(novo) {
-  modo = novo;
-  aplicarModo();
-  ajustarCamera();
+// o botão só aparece se a câmera do aparelho tiver lanterna controlável pelo navegador
+function recursoLanterna() {
+  try {
+    var recurso = leitor.getRunningTrackCameraCapabilities().torchFeature();
+    return recurso.isSupported() ? recurso : null;
+  } catch (e) { return null; }
+}
+function prepararLanterna() {
+  lanternaLigada = false;
+  $('btnLanterna').setAttribute('aria-pressed', 'false');
+  $('btnLanterna').hidden = !recursoLanterna();
+}
+function alternarLanterna() {
+  var recurso = leitor && recursoLanterna();
+  if (!recurso) return;
+  var ligar = !lanternaLigada;
+  recurso.apply(ligar).then(function () {
+    lanternaLigada = ligar;
+    $('btnLanterna').setAttribute('aria-pressed', String(ligar));
+  }).catch(function () { mostrarToast('Não deu pra usar a lanterna.', 'erro'); });
 }
 
 // ------- Passo 2: códigos -------
@@ -421,6 +437,9 @@ function removerBr(codigo) {
 
 function renderizarLista(destacarNovo) {
   var lista = $('listaBrs');
+  $('btnDesfazer').hidden = !COLETADOS.length;
+  $('step-2').classList.toggle('com-codigos', COLETADOS.length > 0);
+  atualizarAvisoRede();
   $('contadorBrs').textContent = COLETADOS.length;
   $('pluralBrs').textContent = COLETADOS.length === 1 ? '' : 's';
   if (!enviando) {
@@ -490,8 +509,40 @@ function mostrarToast(msg, tipo) {
 }
 
 // ------- Envio -------
+// Sem internet o pedido de envio fica anotado e sai sozinho quando a conexão voltar,
+// com o app aberto na tela de coleta.
+function chavePendente() { return 'ajustaai_pendente_' + motorista.id; }
+function envioPendente() { return !!motorista && ler(chavePendente()) === true; }
+function marcarPendente(sim) {
+  gravar(chavePendente(), sim ? true : null);
+  atualizarAvisoRede();
+}
+function atualizarAvisoRede() {
+  var texto = '';
+  if (navigator.onLine === false) {
+    texto = envioPendente() && COLETADOS.length
+      ? 'Sem internet. Vamos enviar sozinho quando voltar, com o app aberto.'
+      : 'Sem internet. Pode continuar bipando.';
+  }
+  $('avisoRede').textContent = texto;
+}
+function deixarPendente() {
+  marcarPendente(true);
+  mostrarToast('Sem internet. Seus códigos estão salvos e serão enviados quando ela voltar.', 'aviso');
+}
+function enviarPendente() {
+  atualizarAvisoRede();
+  if (passoAtual !== 2 || document.hidden || navigator.onLine === false) return;
+  if (!envioPendente() || !COLETADOS.length || enviando) return;
+  enviarBrs();
+}
+window.addEventListener('online', function () { renovarTurnstile(); enviarPendente(); });
+window.addEventListener('offline', atualizarAvisoRede);
+document.addEventListener('visibilitychange', enviarPendente);
+
 function enviarBrs() {
   if (enviando || !COLETADOS.length || !motorista) return;
+  if (navigator.onLine === false) return deixarPendente();
   enviando = true;
   var lote = COLETADOS.slice();
   var btn = $('btnEnviar');
@@ -502,6 +553,8 @@ function enviarBrs() {
     enviando = false;
     renderizarLista(false);
     ajustarCamera();
+    if (navigator.onLine === false) return deixarPendente();
+    marcarPendente(false); // com internet, a decisão de tentar de novo é do motorista
     if (mensagem) mostrarToast(mensagem, 'erro');
   }
 
@@ -548,6 +601,8 @@ function enviarBrs() {
     if (antigos.length) texto += ' ' + antigos.length + (antigos.length === 1 ? ' já estava registrado.' : ' já estavam registrados.');
     if (COLETADOS.length) texto += ' ' + COLETADOS.length + ' ainda na lista: envie de novo em 2 minutos.';
     $('descFinal').textContent = texto;
+    mostrarResumo(resp.registrados || (novos ? lote : []), antigos);
+    marcarPendente(false);
     var total = (parseInt(ler('ajustaai_total_bipados'), 10) || 0) + novos;
     gravar('ajustaai_total_bipados', total);
     if (total > 0) {
@@ -565,6 +620,25 @@ function enviarBrs() {
   });
 }
 
+// ------- Tela final -------
+function mostrarResumo(registrados, antigos) {
+  var caixa = $('resumoFinal');
+  caixa.textContent = '';
+  [['Registrados agora', registrados], ['Já estavam registrados', antigos]].forEach(function (grupo) {
+    if (!grupo[1].length) return;
+    var titulo = document.createElement('h2');
+    titulo.textContent = grupo[0] + ' (' + grupo[1].length + ')';
+    var lista = document.createElement('ul');
+    grupo[1].forEach(function (codigo) {
+      var item = document.createElement('li');
+      item.textContent = codigo;
+      lista.appendChild(item);
+    });
+    caixa.appendChild(titulo);
+    caixa.appendChild(lista);
+  });
+}
+
 // ------- Ligações -------
 $('btnComecar').onclick = function () { irPara(1); };
 $('btnBuscar').onclick = buscarPorId;
@@ -574,12 +648,26 @@ $('btnTrocarMotorista').onclick = esquecerMotorista;
 $('btnDica').onclick = function () {
   this.setAttribute('aria-expanded', $('dicaMotivo').classList.toggle('aberta'));
 };
-$('btnAlternarModo').onclick = function () { alternarModo('lista'); };
-$('btnVoltarCamera').onclick = function () { alternarModo('camera'); };
+$('btnNaoSouEu').onclick = function () {
+  if (aguardandoEnvio()) return;
+  irPara(1);
+  esquecerMotorista();
+};
+$('btnLanterna').onclick = alternarLanterna;
+$('btnTentarCamera').onclick = function () { cameraFalhou = false; mostrarErroCamera(); ajustarCamera(); };
+$('btnDesfazer').onclick = function () {
+  if (!COLETADOS.length) return;
+  var codigo = COLETADOS[0];
+  removerBr(codigo);
+  mostrarToast('Removido: ' + codigo, 'aviso');
+};
+$('textoLote').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); adicionarLote(); }
+});
 $('btnAdicionar').onclick = adicionarLote;
 $('textoLote').addEventListener('input', salvarTexto);
 $('btnEnviar').onclick = enviarBrs;
-$('btnRecomecar').onclick = function () { modo = 'camera'; aplicarModo(); irPara(2, true); };
+$('btnRecomecar').onclick = function () { irPara(2, true); };
 
 // ------- Início: se já se identificou e deixou códigos sem enviar, volta direto pra eles -------
 history.replaceState({ passo: 0 }, '');
@@ -589,9 +677,10 @@ history.replaceState({ passo: 0 }, '');
   motorista = salvo;
   carregarRascunho();
   preencherMotorista();
+  irPara(1); // fica no histórico: o botão voltar leva à troca de motorista
+  irPara(2);
+  enviarPendente();
   if (COLETADOS.length) {
-    irPara(1);
-    irPara(2);
     mostrarToast(plural(COLETADOS.length, 'código') + (COLETADOS.length === 1 ? ' recuperado' : ' recuperados') + ', ainda sem envio.', 'aviso');
   }
 })();
