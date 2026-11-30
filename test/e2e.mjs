@@ -147,11 +147,43 @@ await clicar('#btnRecomecar'); await lote([br(900)]);
 n = posts.length;
 await page.setOfflineMode(true);
 await clicar('#btnEnviar');
-await esperar(() => document.querySelector('#avisoRede').textContent.includes('enviar sozinho'));
+await esperar(() => document.querySelector('#avisoRede').textContent.includes('1 pacote sai sozinho'));
 assert.equal(posts.length, n);
 await page.setOfflineMode(false);
 await page.waitForSelector('#step-final.ativo');
 assert.equal(posts.length, n + 1); assert.deepEqual(posts.at(-1).payload.brs, [br(900)]); ok('sem internet: envia sozinho quando volta, uma vez só');
+
+// só sai sozinho o que foi mandado enviar
+await clicar('#btnRecomecar'); await lote([br(901)]); n = posts.length;
+await page.setOfflineMode(true); await clicar('#btnEnviar');
+await lote([br(902)]);
+await page.setOfflineMode(false);
+await page.waitForSelector('#step-final.ativo');
+assert.deepEqual(posts.at(-1).payload.brs, [br(901)]); ok('código bipado depois do pedido não vai junto');
+await clicar('#btnRecomecar');
+assert.equal(await texto('#btnEnviar'), 'Enviar 1 pacote');
+
+n = posts.length;
+await page.setOfflineMode(true); await clicar('#btnEnviar');
+await clicar('#btnDesfazer'); await lote([br(903)]);
+await page.setOfflineMode(false); await dormir(1500);
+assert.equal(posts.length, n); ok('apagar os códigos pedidos cancela o envio automático');
+
+// reconexão com a pessoa fora da coleta: envia ao voltar pra ela
+await page.setOfflineMode(true); await clicar('#btnEnviar');
+await page.goBack(); await page.waitForSelector('#step-1.ativo');
+await page.setOfflineMode(false); await dormir(1000);
+assert.equal(posts.length, n);
+await clicar('.resultado');
+await page.waitForSelector('#step-final.ativo');
+assert.equal(posts.length, n + 1); ok('pendência é enviada ao voltar pra coleta');
+
+await clicar('#btnRecomecar'); await lote([br(904)]); n = posts.length;
+derrubarPost = true; await clicar('#btnEnviar');
+await esperar(() => document.querySelector('#toast').textContent.includes('Não confirmamos'));
+derrubarPost = false;
+await page.evaluate(() => window.dispatchEvent(new Event('online'))); await dormir(1500);
+assert.equal(posts.length, n + 1); ok('pedido sem resposta não é repetido sozinho');
 
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('#step-2.ativo'); ok('quem já se identificou abre direto na coleta');

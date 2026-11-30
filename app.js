@@ -165,7 +165,7 @@ function mostrarPasso(passo) {
   document.body.classList.toggle('coletando', passo === 2);
   window.scrollTo(0, 0);
   if (passo === 1) prepararPassoBusca();
-  if (passo === 2) { cameraFalhou = false; mostrarErroCamera(); prepararTurnstile(); renderizarLista(false); }
+  if (passo === 2) { cameraFalhou = false; mostrarErroCamera(); prepararTurnstile(); renderizarLista(false); enviarPendente(); }
   ajustarCamera();
   var foco = passo === 1 && !motorista ? $('inputBusca') : secao.querySelector('h1');
   if (foco && passo !== 0) foco.focus({ preventScroll: true });
@@ -369,13 +369,17 @@ function prepararLanterna() {
   $('btnLanterna').hidden = !recursoLanterna();
 }
 function alternarLanterna() {
-  var recurso = leitor && recursoLanterna();
+  var camera = leitor;
+  var recurso = camera && recursoLanterna();
   if (!recurso) return;
   var ligar = !lanternaLigada;
+  $('btnLanterna').disabled = true;
   recurso.apply(ligar).then(function () {
+    if (camera !== leitor) return;
     lanternaLigada = ligar;
     $('btnLanterna').setAttribute('aria-pressed', String(ligar));
-  }).catch(function () { mostrarToast('Não deu pra usar a lanterna.', 'erro'); });
+  }).catch(function () { mostrarToast('Não deu pra usar a lanterna.', 'erro'); })
+    .then(function () { $('btnLanterna').disabled = false; });
 }
 
 // ------- Passo 2: códigos -------
@@ -509,42 +513,60 @@ function mostrarToast(msg, tipo) {
 }
 
 // ------- Envio -------
-// Sem internet o pedido de envio fica anotado e sai sozinho quando a conexão voltar,
-// com o app aberto na tela de coleta.
+// Se o pedido nem saiu do aparelho por falta de internet, fica anotado QUAIS códigos o
+// motorista mandou enviar, e só esses saem sozinhos quando a conexão voltar. Pedido que
+// saiu e ficou sem resposta não é repetido sozinho.
+var pendentesNaMemoria = {}; // vale mesmo com o armazenamento do navegador bloqueado
+var reconectou = false;
+
 function chavePendente() { return 'ajustaai_pendente_' + motorista.id; }
-function envioPendente() { return !!motorista && ler(chavePendente()) === true; }
-function marcarPendente(sim) {
-  gravar(chavePendente(), sim ? true : null);
+// códigos autorizados que ainda estão na lista
+function codigosPendentes() {
+  if (!motorista) return [];
+  var salvos = pendentesNaMemoria[motorista.id] || ler(chavePendente());
+  return Array.isArray(salvos) ? COLETADOS.filter(function (c) { return salvos.indexOf(c) !== -1; }) : [];
+}
+function marcarPendente(lote) {
+  if (lote) pendentesNaMemoria[motorista.id] = lote;
+  else delete pendentesNaMemoria[motorista.id];
+  var salvo = gravar(chavePendente(), lote);
   atualizarAvisoRede();
+  return salvo;
 }
 function atualizarAvisoRede() {
   var texto = '';
+  var n = codigosPendentes().length;
   if (navigator.onLine === false) {
-    texto = envioPendente() && COLETADOS.length
-      ? 'Sem internet. Vamos enviar sozinho quando voltar, com o app aberto.'
+    texto = n
+      ? 'Sem internet. ' + plural(n, 'pacote') + (n === 1 ? ' sai' : ' saem') + ' sozinho' + (n === 1 ? '' : 's') + ' quando voltar, com o app aberto.'
       : 'Sem internet. Pode continuar bipando.';
   }
   $('avisoRede').textContent = texto;
 }
-function deixarPendente() {
-  marcarPendente(true);
-  mostrarToast('Sem internet. Seus códigos estão salvos e serão enviados quando ela voltar.', 'aviso');
+function deixarPendente(lote) {
+  var salvo = marcarPendente(lote);
+  mostrarToast(salvo
+    ? 'Sem internet. Seus códigos estão salvos e serão enviados quando ela voltar.'
+    : 'Sem internet. Deixe esta tela aberta: este navegador não salva os códigos.', 'aviso');
 }
 function enviarPendente() {
   atualizarAvisoRede();
-  if (passoAtual !== 2 || document.hidden || navigator.onLine === false) return;
-  if (!envioPendente() || !COLETADOS.length || enviando) return;
-  enviarBrs();
+  if (passoAtual !== 2 || document.hidden || navigator.onLine === false || enviando) return;
+  var lote = codigosPendentes();
+  if (lote.length) enviarBrs(lote);
 }
-window.addEventListener('online', function () { renovarTurnstile(); enviarPendente(); });
+window.addEventListener('online', function () { reconectou = true; renovarTurnstile(); enviarPendente(); });
 window.addEventListener('offline', atualizarAvisoRede);
 document.addEventListener('visibilitychange', enviarPendente);
 
-function enviarBrs() {
+// "autorizados": só no envio automático; no toque do botão vai a lista inteira
+function enviarBrs(autorizados) {
   if (enviando || !COLETADOS.length || !motorista) return;
-  if (navigator.onLine === false) return deixarPendente();
+  var lote = autorizados || COLETADOS.slice();
+  if (navigator.onLine === false) return deixarPendente(lote);
   enviando = true;
-  var lote = COLETADOS.slice();
+  reconectou = false;
+  var pedidoSaiu = false;
   var btn = $('btnEnviar');
   btn.disabled = true;
   ajustarCamera();
@@ -553,8 +575,13 @@ function enviarBrs() {
     enviando = false;
     renderizarLista(false);
     ajustarCamera();
-    if (navigator.onLine === false) return deixarPendente();
-    marcarPendente(false); // com internet, a decisão de tentar de novo é do motorista
+    // falha antes de o pedido sair, por queda de rede: fica agendado
+    if (!pedidoSaiu && (navigator.onLine === false || reconectou)) {
+      deixarPendente(lote);
+      if (navigator.onLine !== false) setTimeout(enviarPendente, 0);
+      return;
+    }
+    marcarPendente(null); // daqui em diante, tentar de novo é decisão do motorista
     if (mensagem) mostrarToast(mensagem, 'erro');
   }
 
@@ -566,6 +593,7 @@ function enviarBrs() {
         return terminar('A verificação demorou demais. Seus códigos estão salvos: confere a internet e toca em enviar de novo.');
       }
       btn.textContent = 'Enviando...';
+      pedidoSaiu = true;
       return pedir(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -576,7 +604,10 @@ function enviarBrs() {
         })
       }, 60000).then(function (r) {
         renovarTurnstile(); // cada token vale uma vez
-        if (r.corpo.codigo === 'turnstile' && restantes > 0) return tentar(restantes - 1);
+        if (r.corpo.codigo === 'turnstile') {
+          pedidoSaiu = false; // o servidor recusou antes de gravar
+          if (restantes > 0) return tentar(restantes - 1);
+        }
         concluir(r.corpo);
       });
     });
@@ -599,10 +630,12 @@ function enviarBrs() {
       ? plural(novos, 'pacote') + (novos === 1 ? ' registrado' : ' registrados') + ' com sucesso.'
       : 'Nenhum pacote novo.';
     if (antigos.length) texto += ' ' + antigos.length + (antigos.length === 1 ? ' já estava registrado.' : ' já estavam registrados.');
-    if (COLETADOS.length) texto += ' ' + COLETADOS.length + ' ainda na lista: envie de novo em 2 minutos.';
+    var emAndamento = (resp.emAndamento || []).length;
+    if (emAndamento) texto += ' ' + emAndamento + ' em processamento: envie de novo em 2 minutos.';
+    else if (COLETADOS.length) texto += ' ' + COLETADOS.length + ' ainda na lista, sem envio.';
     $('descFinal').textContent = texto;
     mostrarResumo(resp.registrados || (novos ? lote : []), antigos);
-    marcarPendente(false);
+    marcarPendente(null);
     var total = (parseInt(ler('ajustaai_total_bipados'), 10) || 0) + novos;
     gravar('ajustaai_total_bipados', total);
     if (total > 0) {
@@ -610,7 +643,7 @@ function enviarBrs() {
       $('contadorPessoal').style.display = 'inline-flex';
     }
     enviando = false;
-    irPara('final', true);
+    irPara('final', passoAtual === 2); // fora da coleta, não apaga a tela atual do histórico
   }
 
   tentar(1).catch(function (e) {
@@ -666,7 +699,7 @@ $('textoLote').addEventListener('keydown', function (e) {
 });
 $('btnAdicionar').onclick = adicionarLote;
 $('textoLote').addEventListener('input', salvarTexto);
-$('btnEnviar').onclick = enviarBrs;
+$('btnEnviar').onclick = function () { enviarBrs(); };
 $('btnRecomecar').onclick = function () { irPara(2, true); };
 
 // ------- Início: se já se identificou e deixou códigos sem enviar, volta direto pra eles -------
@@ -679,8 +712,7 @@ history.replaceState({ passo: 0 }, '');
   preencherMotorista();
   irPara(1); // fica no histórico: o botão voltar leva à troca de motorista
   irPara(2);
-  enviarPendente();
-  if (COLETADOS.length) {
+  if (COLETADOS.length && !enviando) {
     mostrarToast(plural(COLETADOS.length, 'código') + (COLETADOS.length === 1 ? ' recuperado' : ' recuperados') + ', ainda sem envio.', 'aviso');
   }
 })();
