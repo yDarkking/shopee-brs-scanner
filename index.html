@@ -16,14 +16,14 @@
 <meta name="twitter:title" content="Ajusta Aí - Shopee Motoristas">
 <meta name="twitter:description" content="Bipe os pacotes fora de rota e ajude a Shopee a ajustar o cadastro do endereço.">
 <meta name="twitter:image" content="https://ydarkking.github.io/shopee-brs-scanner/og-image.png">
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 <style>
   :root {
-    --laranja: #EE4D2D; --laranja-2: #FF6A3D; --laranja-escuro: #C73A1E;
+    --laranja: #C2381C; --laranja-2: #CE421F; --laranja-escuro: #A82F17;
     --laranja-claro: #FFF1EC; --laranja-claro-2: #FFE0D4;
     --bg: #F6F5F3; --texto: #18181B; --texto-suave: #5F5F67; --borda: #E8E6E1;
-    --verde: #1FAA59; --verde-claro: #E7F7EE; --vermelho: #DC2626; --amarelo: #D97706;
-    --sombra: 0 2px 10px rgba(24,24,27,.05); --sombra-lg: 0 10px 26px rgba(238,77,45,.22);
+    --verde: #157A40; --verde-claro: #E7F7EE; --vermelho: #B91C1C; --amarelo: #92500A;
+    --sombra: 0 2px 10px rgba(24,24,27,.05); --sombra-lg: 0 6px 16px rgba(24,24,27,.18);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -37,7 +37,7 @@
   header {
     background: linear-gradient(120deg, var(--laranja-2), var(--laranja) 50%, var(--laranja-escuro));
     color: #fff; padding: 18px 22px 14px; position: sticky; top: 0; z-index: 10;
-    box-shadow: 0 6px 22px rgba(199,58,30,.28);
+    box-shadow: 0 6px 22px rgba(24,24,27,.16);
   }
   header .marca { font-size: 19px; font-weight: 900; letter-spacing: -.3px; display: flex; align-items: center; gap: 8px; }
   header .marca svg { width: 22px; height: 22px; flex-shrink: 0; }
@@ -47,7 +47,7 @@
   .progresso i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.32); transition: background .4s; }
   .progresso i.feita { background: #fff; }
 
-  main { flex: 1; padding: 24px 20px 108px; }
+  main { flex: 1; display: flex; flex-direction: column; padding: 24px 20px; }
   .step { display: none; }
   .step.ativo { display: block; animation: entra .35s cubic-bezier(.16,1,.3,1); }
   @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -62,7 +62,7 @@
   }
   .btn-primario { background: linear-gradient(135deg, var(--laranja-2), var(--laranja)); color: #fff; box-shadow: var(--sombra-lg); }
   .btn-primario:active { transform: scale(.96); }
-  .btn-primario:disabled { background: #F7C9BA; box-shadow: none; }
+  .btn-primario:disabled { background: #E7E5E4; color: #44403C; box-shadow: none; }
   .btn-secundario { background: var(--bg); color: var(--laranja-escuro); border: 1.5px solid var(--laranja-claro-2); }
 
   .campo-busca { width: 100%; padding: 15px 16px; border-radius: 14px; border: 1.5px solid var(--borda); font-size: 16px; background: var(--bg); }
@@ -78,7 +78,7 @@
   /* -------- passo 2: tira compacta do motorista -------- */
   .driver-strip {
     display: flex; align-items: center; gap: 10px; background: var(--bg);
-    border-radius: 14px; padding: 9px 10px; margin-bottom: 14px;
+    border-radius: 14px; padding: 4px 8px 4px 10px; margin-bottom: 10px;
   }
   .driver-strip .avatar-mini { width: 32px; height: 32px; border-radius: 50%; background: var(--laranja-claro); color: var(--laranja-escuro); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
   .driver-strip-info { flex: 1; min-width: 0; }
@@ -104,40 +104,50 @@
 
   /* -------- passo 2: palco da câmera -------- */
   .camera-stage { position: relative; border-radius: 18px; overflow: hidden; background: #111; }
-  #leitor { min-height: 280px; }
+  #leitor { min-height: 250px; }
+  .camera-stage.falhou #leitor, .camera-stage.falhou .contador-flutuante { display: none; }
+  .camera-erro { color: #fff; text-align: center; padding: 22px 18px; font-size: 14px; line-height: 1.5; }
+  .camera-erro .btn { margin-top: 14px; }
   .camera-stage::after {
-    content: ''; position: absolute; inset: 0; border-radius: 18px; border: 0 solid var(--verde);
+    content: ''; position: absolute; inset: 0; border-radius: 18px; border: 0 solid #22C55E;
     pointer-events: none; opacity: 0;
   }
   .camera-stage.sucesso::after { animation: pulso-sucesso .55s ease-out; }
-  @keyframes pulso-sucesso { 0% { border-width: 6px; opacity: 1; } 100% { border-width: 0; opacity: 0; } }
+  @keyframes pulso-sucesso { 0% { border-width: 8px; opacity: 1; } 100% { border-width: 0; opacity: 0; } }
 
   .contador-flutuante {
-    position: absolute; top: 12px; right: 12px; background: rgba(17,17,17,.72); backdrop-filter: blur(4px);
-    color: #fff; padding: 7px 13px 7px 10px; border-radius: 20px; font-size: 13px; font-weight: 800;
-    display: flex; align-items: center; gap: 7px; letter-spacing: .2px;
+    position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(17,17,17,.82); color: #fff;
+    padding: 6px 14px; border-radius: 14px; font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 6px;
   }
-  .contador-flutuante .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 3px rgba(31,170,89,.25); }
-
-  .dica-camera { font-size: 12px; color: var(--texto-suave); text-align: center; margin: 10px 0 4px; }
+  .contador-flutuante strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .btn-lanterna {
+    position: absolute; right: 10px; bottom: 10px; z-index: 2; min-height: 48px; padding: 0 16px; border-radius: 24px;
+    border: 1.5px solid #fff; background: rgba(17,17,17,.82); color: #fff; font: 700 14px inherit; font-family: inherit; cursor: pointer;
+  }
+  .btn-lanterna[aria-pressed="true"] { background: #fff; color: #111; }
+  .dica-camera { font-size: 12px; color: var(--texto-suave); text-align: center; margin: 8px 0 12px; }
 
   .link-alternativo {
-    display: block; width: 100%; text-align: center; background: none; border: none; cursor: pointer;
+    display: block; width: 100%; text-align: center; background: none; border: none; cursor: pointer; min-height: 44px;
     color: var(--laranja-escuro); font-weight: 700; font-size: 13px; font-family: inherit; padding: 10px; margin-top: 4px;
   }
 
-  .lista-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--texto); margin-bottom: 8px; }
-  .lista-label svg { width: 16px; height: 16px; color: var(--laranja-escuro); flex-shrink: 0; }
-  textarea.lote { width: 100%; border: 1.5px solid var(--borda); border-radius: 14px; padding: 14px; font-size: 14.5px; font-family: inherit; min-height: 130px; resize: vertical; background: var(--bg); }
-  textarea.lote:focus { outline: none; border-color: var(--laranja); background: #fff; }
-  .dica-lista { font-size: 12px; color: var(--texto-suave); margin: 8px 0 4px; line-height: 1.5; }
-  .btn-adicionar-lote { margin-top: 10px; }
+  .lista-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .linha-digitar { display: flex; gap: 8px; align-items: stretch; }
+  textarea.lote {
+    flex: 1; min-width: 0; border: 1.5px solid #8A8580; border-radius: 14px; padding: 13px 12px; font-size: 16px;
+    font-family: 'SFMono-Regular', Consolas, monospace; line-height: 1.4; height: 52px; resize: none; background: #fff;
+  }
+  textarea.lote:focus { outline: 2px solid var(--laranja); outline-offset: 0; border-color: var(--laranja); }
+  .linha-digitar .btn { width: auto; flex-shrink: 0; min-height: 52px; padding: 0 16px; font-size: 15px; }
 
   .carregando { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 18px 0; color: var(--texto-suave); font-size: 13.5px; }
   .spinner-laranja { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--laranja-claro-2); border-top-color: var(--laranja); border-radius: 50%; animation: girar .7s linear infinite; }
 
-  .lista-titulo { font-size: 12.5px; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .4px; margin: 22px 0 8px; }
-  .lista-brs { display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
+  .lista-topo { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; min-height: 44px; }
+  .lista-titulo { font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+  .lista-topo .link-alternativo { width: auto; margin: 0; }
+  .lista-brs { display: flex; flex-direction: column; gap: 7px; max-height: 320px; overflow-y: auto; flex-shrink: 0; }
   .item-br { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border-radius: 11px; padding: 2px 4px 2px 12px; }
   .item-br.novo { animation: entra-item .5s ease-out; }
   @keyframes entra-item { from { opacity: 0; transform: translateX(-10px); background: var(--verde-claro); } to { opacity: 1; transform: translateX(0); background: var(--bg); } }
@@ -147,7 +157,7 @@
 
   .rodape-fixo { position: sticky; bottom: 0; padding: 14px 22px calc(14px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6px 18px rgba(24,24,27,.05); }
 
-  .tela-final { text-align: center; padding-top: 32px; }
+  .tela-final { text-align: center; padding-top: 16px; }
   .tela-final .check { width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, var(--laranja-2), var(--laranja)); color: #fff; display: flex; align-items: center; justify-content: center; margin: 0 auto 22px; box-shadow: var(--sombra-lg); }
   .tela-final .check svg { width: 38px; height: 38px; }
   .tela-final h1 { font-size: 22px; }
@@ -158,9 +168,10 @@
   }
 
   .toast {
-    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none;
-    background: #18181B; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
-    transition: opacity .2s, transform .2s; z-index: 60; max-width: 88%; text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,.25);
+    position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-10px);
+    opacity: 0; pointer-events: none; background: #18181B; color: #fff; padding: 12px 18px; border-radius: 12px;
+    font-size: 14px; font-weight: 600; transition: opacity .2s, transform .2s; z-index: 60; width: max-content; max-width: 92%;
+    text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,.25);
   }
   .toast.mostrar { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.sucesso { background: var(--verde); }
@@ -174,6 +185,25 @@
   #turnstileBox { display: flex; justify-content: center; }
   .status-seguranca { font-size: 12.5px; color: var(--texto-suave); text-align: center; margin: 0 0 8px; }
   .status-seguranca:empty { display: none; }
+
+  /* telas de uma ação só: botão embaixo, ao alcance do polegar */
+  #step-0.ativo, #step-final.ativo { display: flex; flex-direction: column; flex: 1; }
+  .acao-inferior { margin-top: auto; position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; }
+
+  /* na coleta o cabeçalho encolhe pra sobrar tela pra câmera */
+  body.coletando header { padding: 10px 20px; }
+  body.coletando header .subtitulo, body.coletando .progresso { display: none; }
+  body.coletando main { padding-top: 12px; }
+  .btn-trocar { background: none; border: none; color: var(--laranja-escuro); font: inherit; font-size: 13px; font-weight: 700; min-height: 44px; padding: 0 8px; cursor: pointer; flex-shrink: 0; }
+
+  .resumo-final { text-align: left; margin: 14px 0 18px; }
+  .resumo-final h2 { font-size: 13px; margin: 14px 0 6px; color: var(--texto-suave); }
+  .resumo-final ul { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; background: var(--bg); border-radius: 12px; }
+  .resumo-final li { padding: 8px 12px; font: 700 13.5px 'SFMono-Regular', Consolas, monospace; }
+
+  /* depois do primeiro código a dica sai, pra lista aparecer */
+  #step-2.com-codigos .dica-camera { display: none; }
+  #step-2.com-codigos .camera-stage { margin-bottom: 10px; }
 
   .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .btn-buscar { margin-top: 10px; }
@@ -207,7 +237,7 @@
         <span class="emoji">⚠️</span>
         <p><b>O cadastro só é corrigido se você finalizar a entrega no endereço certo</b> (dar baixa no local correto). Bipar aqui não substitui a baixa, é só o que avisa a gente do endereço errado.</p>
       </div>
-      <button class="btn btn-primario" id="btnComecar" type="button">Bora ajustar</button>
+      <button class="btn btn-primario acao-inferior" id="btnComecar" type="button">Bora ajustar</button>
     </section>
 
     <!-- STEP 1: identificar motorista -->
@@ -235,6 +265,7 @@
           <b id="nomeDriverColeta">-</b>
           <span id="stationDriverColeta">-</span>
         </div>
+        <button class="btn-trocar" id="btnNaoSouEu" type="button">Não sou eu</button>
         <button class="btn-info" id="btnDica" type="button" aria-label="Por que bipar" aria-expanded="false" aria-controls="dicaMotivo">i</button>
       </div>
 
@@ -244,26 +275,25 @@
 
       <div class="camera-stage" id="cameraStage">
         <div id="leitor"></div>
-        <div class="contador-flutuante"><span class="ponto"></span><span id="contadorBrs">0</span> bipado<span id="pluralBrs">s</span></div>
+        <div class="contador-flutuante"><strong id="contadorBrs">0</strong><span>bipado<span id="pluralBrs">s</span></span></div>
+        <button class="btn-lanterna" id="btnLanterna" type="button" aria-pressed="false" hidden>🔦 Lanterna</button>
+        <div class="camera-erro" id="cameraErro" role="alert" hidden>
+          Não deu pra abrir a câmera. Libere o acesso no navegador ou digite os códigos abaixo.
+          <button class="btn btn-secundario" id="btnTentarCamera" type="button">Tentar a câmera de novo</button>
+        </div>
       </div>
       <p class="dica-camera">Aponte pro código de barras ou QR da etiqueta. Bipa sozinho.</p>
 
-      <button class="link-alternativo" id="btnAlternarModo" type="button">Não consegue usar a câmera? Digite os códigos</button>
-
-      <div id="painelLista" style="display:none">
-        <label class="lista-label" for="textoLote">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-          Digite ou cole os códigos
-        </label>
-        <textarea class="lote" id="textoLote" placeholder="BR2651131746580
-BR2651131746581
-BR2651131746582"></textarea>
-        <p class="dica-lista">Um código por linha (ou separados por espaço/vírgula). A gente confere e ignora o que não for válido.</p>
-        <button class="btn btn-secundario btn-adicionar-lote" id="btnAdicionar" type="button">Adicionar códigos</button>
-        <button class="link-alternativo" id="btnVoltarCamera" type="button">Voltar pra câmera</button>
+      <label class="lista-label" for="textoLote">Etiqueta não lê? Digite ou cole o código</label>
+      <div class="linha-digitar">
+        <textarea class="lote" id="textoLote" rows="1" placeholder="BR26..." autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="enter"></textarea>
+        <button class="btn btn-secundario" id="btnAdicionar" type="button">Adicionar</button>
       </div>
 
-      <div class="lista-titulo">Pacotes bipados</div>
+      <div class="lista-topo">
+        <span class="lista-titulo">Pacotes bipados</span>
+        <button class="link-alternativo" id="btnDesfazer" type="button" hidden>Desfazer último</button>
+      </div>
       <div class="lista-brs" id="listaBrs">
         <div class="lista-vazia">Nenhum código bipado ainda.</div>
       </div>
@@ -276,11 +306,13 @@ BR2651131746582"></textarea>
       <p class="desc" id="descFinal">Seus pacotes foram registrados.</p>
       <p class="desc">Isso ajuda a deixar sua próxima rota mais enxuta. Sempre que aparecer um pacote fora de rota, é só bipar aqui.</p>
       <div class="contador-pessoal" id="contadorPessoal" style="display:none">🏆 <span id="totalPessoal">0</span> pacotes ajustados por você</div>
-      <button class="btn btn-primario" id="btnRecomecar" type="button" style="margin-top:22px">Bipar mais pacotes</button>
+      <div class="resumo-final" id="resumoFinal"></div>
+      <button class="btn btn-primario acao-inferior" id="btnRecomecar" type="button">Bipar mais pacotes</button>
     </section>
   </main>
 
   <div class="rodape-fixo" id="rodapeEnvio" style="display:none">
+    <p class="status-seguranca" id="avisoRede" role="status"></p>
     <p class="status-seguranca" id="statusSeguranca" role="status"></p>
     <div id="turnstileBox"></div>
     <button class="btn btn-primario" id="btnEnviar" type="button" disabled>Enviar 0 pacotes</button>
