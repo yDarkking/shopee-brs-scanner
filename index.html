@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src https://brs-sheets-api.fluxodriverlba29-brs.workers.dev; img-src 'self' data: blob:; media-src blob: mediastream:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23EE4D2D'/%3E%3C/svg%3E">
 <title>Ajusta Aí - Shopee</title>
 <meta name="description" content="Bipe os pacotes fora de rota e ajude a Shopee a ajustar o cadastro do endereço. Sua próxima rota fica mais redonda.">
 <meta property="og:type" content="website">
@@ -14,23 +16,19 @@
 <meta name="twitter:title" content="Ajusta Aí - Shopee Motoristas">
 <meta name="twitter:description" content="Bipe os pacotes fora de rota e ajude a Shopee a ajustar o cadastro do endereço.">
 <meta name="twitter:image" content="https://ydarkking.github.io/shopee-brs-scanner/og-image.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="app.js?v=2" defer></script>
 <style>
   :root {
     --laranja: #EE4D2D; --laranja-2: #FF6A3D; --laranja-escuro: #C73A1E;
     --laranja-claro: #FFF1EC; --laranja-claro-2: #FFE0D4;
-    --bg: #F6F5F3; --texto: #18181B; --texto-suave: #71717A; --borda: #E8E6E1;
+    --bg: #F6F5F3; --texto: #18181B; --texto-suave: #5F5F67; --borda: #E8E6E1;
     --verde: #1FAA59; --verde-claro: #E7F7EE; --vermelho: #DC2626; --amarelo: #D97706;
     --sombra: 0 2px 10px rgba(24,24,27,.05); --sombra-lg: 0 10px 26px rgba(238,77,45,.22);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: var(--bg); color: var(--texto); font-size: 16px;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   #app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #fff; display: flex; flex-direction: column; position: relative; }
@@ -87,7 +85,7 @@
   .driver-strip-info b { display: block; font-size: 13.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .driver-strip-info span { font-size: 11.5px; color: var(--texto-suave); }
   .btn-info {
-    width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--laranja-claro-2); background: #fff;
+    width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--laranja-claro-2); background: #fff;
     color: var(--laranja-escuro); font-weight: 800; font-size: 12.5px; font-style: italic; font-family: Georgia, serif;
     cursor: pointer; flex-shrink: 0;
   }
@@ -140,11 +138,11 @@
 
   .lista-titulo { font-size: 12.5px; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .4px; margin: 22px 0 8px; }
   .lista-brs { display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
-  .item-br { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border-radius: 11px; padding: 10px 12px; }
+  .item-br { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border-radius: 11px; padding: 2px 4px 2px 12px; }
   .item-br.novo { animation: entra-item .5s ease-out; }
   @keyframes entra-item { from { opacity: 0; transform: translateX(-10px); background: var(--verde-claro); } to { opacity: 1; transform: translateX(0); background: var(--bg); } }
   .item-br .codigo { font-size: 13.5px; font-weight: 700; font-family: 'SFMono-Regular', Consolas, monospace; }
-  .item-br .remover { border: none; background: none; color: var(--texto-suave); font-size: 15px; cursor: pointer; padding: 2px 6px; }
+  .item-br .remover { border: none; background: none; color: var(--texto-suave); font-size: 15px; cursor: pointer; min-width: 44px; min-height: 44px; }
   .lista-vazia { text-align: center; padding: 22px 10px; color: var(--texto-suave); font-size: 13px; }
 
   .rodape-fixo { position: sticky; bottom: 0; padding: 14px 22px calc(14px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6px 18px rgba(24,24,27,.05); }
@@ -172,14 +170,17 @@
   .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: girar .7s linear infinite; }
   @keyframes girar { to { transform: rotate(360deg); } }
 
-  /* Turnstile: fora do fluxo da página, então nunca empurra nem cria espaço em branco.
-     Não pode usar display:none - o widget precisa renderizar de verdade pra funcionar. */
-  #turnstileBox {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(84px + env(safe-area-inset-bottom));
-    z-index: 70; pointer-events: none;
-  }
-  #turnstileBox > * { pointer-events: auto; }
+  /* Turnstile: fica dentro do rodapé e só ocupa espaço quando pede interação */
+  #turnstileBox { display: flex; justify-content: center; }
+  .status-seguranca { font-size: 12.5px; color: var(--texto-suave); text-align: center; margin: 0 0 8px; }
+  .status-seguranca:empty { display: none; }
+
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .btn-buscar { margin-top: 10px; }
+  .privacidade { font-size: 12px; color: var(--texto-suave); line-height: 1.5; margin-top: 18px; }
+  button:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  h1:focus { outline: none; }
+  [hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
     .step.ativo, .item-br.novo, .camera-stage.sucesso::after { animation: none; }
@@ -200,34 +201,41 @@
   <main>
     <!-- STEP 0 -->
     <section class="step ativo" id="step-0">
-      <h1>Rota mais redonda começa com você 🎯</h1>
+      <h1 tabindex="-1">Rota mais redonda começa com você 🎯</h1>
       <p class="desc">Cada pacote fora de rota que você bipa aqui é um pedaço a menos de rota espalhada amanhã. A gente ajusta o cadastro, você ganha entregas mais próximas umas das outras.</p>
       <div class="aviso-condicao">
         <span class="emoji">⚠️</span>
         <p><b>O cadastro só é corrigido se você finalizar a entrega no endereço certo</b> (dar baixa no local correto). Bipar aqui não substitui a baixa, é só o que avisa a gente do endereço errado.</p>
       </div>
-      <button class="btn btn-primario" onclick="irPara(1)">Bora ajustar</button>
+      <button class="btn btn-primario" id="btnComecar" type="button">Bora ajustar</button>
     </section>
 
     <!-- STEP 1: identificar motorista -->
     <section class="step" id="step-1">
-      <h1>Quem é você?</h1>
-      <p class="desc">Digite seu nome ou seu ID de motorista.</p>
-      <input class="campo-busca" id="inputBusca" type="text" placeholder="Nome ou ID" autocomplete="off" oninput="onDigitarBusca()">
-      <div class="carregando" id="carregandoMotoristas" style="display:none"><span class="spinner-laranja"></span> Buscando...</div>
-      <div class="lista-resultados" id="listaResultados"></div>
-      <div class="aviso" id="avisoBusca" style="display:none">Nenhum motorista encontrado.</div>
+      <h1 tabindex="-1">Qual é o seu ID?</h1>
+      <p class="desc">Digite o seu ID de motorista completo.</p>
+      <div id="blocoBusca">
+        <label class="so-leitor" for="inputBusca">ID de motorista</label>
+        <input class="campo-busca" id="inputBusca" type="text" placeholder="ID de motorista" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" enterkeyhint="search">
+        <button class="btn btn-primario btn-buscar" id="btnBuscar" type="button">Procurar</button>
+      </div>
+      <div class="carregando" id="carregandoMotoristas" hidden><span class="spinner-laranja"></span> Buscando...</div>
+      <div class="lista-resultados" id="listaResultados" aria-live="polite"></div>
+      <div class="aviso" id="avisoBusca" role="status" hidden></div>
+      <button class="link-alternativo" id="btnTrocarMotorista" type="button" hidden>Não sou eu</button>
+      <p class="privacidade">Ao enviar, registramos seu ID, os códigos, data e hora, o endereço IP e um identificador deste aparelho para conferir os envios.</p>
     </section>
 
     <!-- STEP 2: coleta -->
     <section class="step" id="step-2">
+      <h1 class="so-leitor" tabindex="-1">Bipar pacotes</h1>
       <div class="driver-strip">
         <div class="avatar-mini" id="avatarDriver">?</div>
         <div class="driver-strip-info">
           <b id="nomeDriverColeta">-</b>
           <span id="stationDriverColeta">-</span>
         </div>
-        <button class="btn-info" onclick="alternarDica()" aria-label="Por que bipar">i</button>
+        <button class="btn-info" id="btnDica" type="button" aria-label="Por que bipar" aria-expanded="false" aria-controls="dicaMotivo">i</button>
       </div>
 
       <div class="dica-motivo" id="dicaMotivo">
@@ -240,19 +248,19 @@
       </div>
       <p class="dica-camera">Aponte pro código de barras ou QR da etiqueta. Bipa sozinho.</p>
 
-      <button class="link-alternativo" id="btnAlternarModo" onclick="alternarModo('lista')">Não consegue usar a câmera? Digite os códigos</button>
+      <button class="link-alternativo" id="btnAlternarModo" type="button">Não consegue usar a câmera? Digite os códigos</button>
 
       <div id="painelLista" style="display:none">
-        <div class="lista-label">
+        <label class="lista-label" for="textoLote">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
           Digite ou cole os códigos
-        </div>
+        </label>
         <textarea class="lote" id="textoLote" placeholder="BR2651131746580
 BR2651131746581
 BR2651131746582"></textarea>
         <p class="dica-lista">Um código por linha (ou separados por espaço/vírgula). A gente confere e ignora o que não for válido.</p>
-        <button class="btn btn-secundario btn-adicionar-lote" onclick="adicionarLote()">Adicionar códigos</button>
-        <button class="link-alternativo" onclick="alternarModo('camera')">Voltar pra câmera</button>
+        <button class="btn btn-secundario btn-adicionar-lote" id="btnAdicionar" type="button">Adicionar códigos</button>
+        <button class="link-alternativo" id="btnVoltarCamera" type="button">Voltar pra câmera</button>
       </div>
 
       <div class="lista-titulo">Pacotes bipados</div>
@@ -264,413 +272,21 @@ BR2651131746582"></textarea>
     <!-- STEP FINAL -->
     <section class="step tela-final" id="step-final">
       <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
-      <h1>Ajustado! 🙌</h1>
+      <h1 tabindex="-1">Ajustado! 🙌</h1>
       <p class="desc" id="descFinal">Seus pacotes foram registrados.</p>
       <p class="desc">Isso ajuda a deixar sua próxima rota mais enxuta. Sempre que aparecer um pacote fora de rota, é só bipar aqui.</p>
       <div class="contador-pessoal" id="contadorPessoal" style="display:none">🏆 <span id="totalPessoal">0</span> pacotes ajustados por você</div>
-      <button class="btn btn-primario" style="margin-top:22px" onclick="recomecar()">Bipar mais pacotes</button>
+      <button class="btn btn-primario" id="btnRecomecar" type="button" style="margin-top:22px">Bipar mais pacotes</button>
     </section>
   </main>
 
   <div class="rodape-fixo" id="rodapeEnvio" style="display:none">
-    <button class="btn btn-primario" id="btnEnviar" onclick="enviarBrsAoServidor()" disabled>Enviar 0 pacotes</button>
+    <p class="status-seguranca" id="statusSeguranca" role="status"></p>
+    <div id="turnstileBox"></div>
+    <button class="btn btn-primario" id="btnEnviar" type="button" disabled>Enviar 0 pacotes</button>
   </div>
 
-  <div class="toast" id="toast"></div>
-  <div id="turnstileBox"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
-
-<script>
-  // ponytail: API_URL aponta pro Cloudflare Worker (brs-worker/), que é quem fala com a
-  // planilha via service account. Essa página nunca tem acesso direto à planilha nem
-  // credenciais - só chama essa API pública com CORS liberado.
-  var API_URL = 'https://brs-sheets-api.fluxodriverlba29-brs.workers.dev/';
-  var CHAVE_CONTADOR_PESSOAL = 'ajustaai_total_bipados';
-
-  // ponytail: tem que ser IDÊNTICO ao do worker, senão o código é aceito na tela e
-  // recusado só no envio. BR + "26" + 12 dígitos + 1 caractere (letra ou dígito).
-  // O prefixo "26" é o que barra recado em letra.
-  var PADRAO_BR = /^BR26\d{10}[A-Z0-9]$/;
-
-  // ------- Turnstile (verifica que o envio vem de navegador real, não script) -------
-  // Site Key é pública por design - a Secret Key correspondente vai só no Worker
-  // (TURNSTILE_SECRET_KEY), nunca aqui.
-  var TURNSTILE_SITE_KEY = '0x4AAAAAAEFsELfUjO4wU2Ax';
-  var turnstileWidgetId = null;
-  var turnstileResolve = null;
-
-  function inicializarTurnstile() {
-    if (typeof turnstile === 'undefined') { setTimeout(inicializarTurnstile, 200); return; }
-    turnstileWidgetId = turnstile.render('#turnstileBox', {
-      sitekey: TURNSTILE_SITE_KEY,
-      // ponytail: interaction-only mantém o widget escondido e só mostra se o desafio
-      // exigir clique de verdade - com o modo Managed, 'execute' deixava a caixa
-      // aparecendo em todo envio e poluindo a tela.
-      appearance: 'interaction-only',
-      execution: 'execute',
-      callback: function (token) {
-        if (turnstileResolve) { turnstileResolve(token); turnstileResolve = null; }
-      },
-      'error-callback': function () {
-        if (turnstileResolve) { turnstileResolve(null); turnstileResolve = null; }
-      }
-    });
-  }
-  inicializarTurnstile();
-
-  // ponytail: execution:'execute' gera o token só na hora do envio (não no load da
-  // página) - evita token expirado se o motorista demorar bipando vários pacotes
-  // antes de mandar.
-  function obterTurnstileToken() {
-    return new Promise(function (resolve) {
-      if (turnstileWidgetId === null) { resolve(null); return; }
-      var resolvido = false;
-      var resolverUmaVez = function (valor) {
-        if (resolvido) return;
-        resolvido = true;
-        resolve(valor);
-      };
-      // ponytail: timeout de segurança - se o desafio travar (ad-blocker, rede),
-      // o motorista vê erro e pode tentar de novo, em vez do app ficar preso
-      // pra sempre esperando um callback que nunca chega.
-      setTimeout(function () { resolverUmaVez(null); }, 8000);
-      turnstileResolve = resolverUmaVez;
-      // ponytail: reset antes de cada execute - sem isso, a 2ª chamada em diante
-      // (ex: "Bipar mais pacotes") reaproveita estado do desafio anterior e gera
-      // um token que o servidor rejeita como inválido.
-      turnstile.reset(turnstileWidgetId);
-      turnstile.execute(turnstileWidgetId);
-    });
-  }
-
-  var estado = { driverId: '', driverNome: '', stationNome: '' };
-  var COLETADOS = [];
-  var COLETADOS_SET = {};
-  var ultimoLido = { codigo: '', quando: 0 };
-  var SCANNER = null;
-  var CAMERA_ATIVA = false;
-  var AUDIO_CTX = null;
-
-  // ------- Busca de motorista (no servidor) -------
-  // ponytail: a lista completa não vem mais pro navegador. Antes, abrir a página
-  // baixava a base inteira (~3 MB) e qualquer um que soubesse a URL tinha todos os
-  // motoristas de uma vez. Agora o servidor devolve só os 15 resultados do que foi
-  // digitado. Criptografar a lista não adiantaria: pra filtrar no cliente, a chave
-  // teria que estar no cliente também.
-  var RESULTADOS_ATUAIS = {};
-
-  function irPara(passo) {
-    document.querySelectorAll('.step').forEach(function (s) { s.classList.remove('ativo'); });
-    document.getElementById(passo === 'final' ? 'step-final' : 'step-' + passo).classList.add('ativo');
-    document.querySelectorAll('#barraProgresso i').forEach(function (i) {
-      var p = parseInt(i.getAttribute('data-passo'), 10);
-      i.classList.toggle('feita', typeof passo === 'number' && p <= passo);
-    });
-    document.getElementById('rodapeEnvio').style.display = (passo === 2) ? 'block' : 'none';
-    if (passo !== 2) pararCamera();
-    window.scrollTo(0, 0);
-    if (passo === 1) {
-      var campo = document.getElementById('inputBusca');
-      setTimeout(function () { campo.focus(); }, 50);
-    }
-  }
-
-  // ------- Passo 1: busca -------
-  var timerBusca = null;
-  var buscaEmVoo = 0;
-  function onDigitarBusca() {
-    clearTimeout(timerBusca);
-    var termo = document.getElementById('inputBusca').value.trim();
-    if (termo.length < 2) {
-      document.getElementById('listaResultados').innerHTML = '';
-      document.getElementById('avisoBusca').style.display = 'none';
-      document.getElementById('carregandoMotoristas').style.display = 'none';
-      return;
-    }
-    // ponytail: 300ms de espera (não 150) porque agora cada busca é uma ida ao
-    // servidor, não um filtro local - segura melhor quem digita rápido.
-    timerBusca = setTimeout(function () {
-      document.getElementById('carregandoMotoristas').style.display = 'flex';
-      document.getElementById('avisoBusca').style.display = 'none';
-      var meuId = ++buscaEmVoo;
-      fetch(API_URL + '?action=buscarMotorista&q=' + encodeURIComponent(termo))
-        .then(function (r) { return r.json(); })
-        .then(function (resp) {
-          // ponytail: descarta resposta de busca antiga que chegou fora de ordem,
-          // senão o resultado de um termo já apagado sobrescreve o atual.
-          if (meuId !== buscaEmVoo) return;
-          document.getElementById('carregandoMotoristas').style.display = 'none';
-          mostrarResultadosBusca(resp.motoristas || []);
-        })
-        .catch(function () {
-          if (meuId !== buscaEmVoo) return;
-          document.getElementById('carregandoMotoristas').style.display = 'none';
-          document.getElementById('listaResultados').innerHTML = '';
-          mostrarToast('Não deu pra buscar agora. Tenta de novo.', 'erro');
-        });
-    }, 300);
-  }
-
-  function mostrarResultadosBusca(resultados) {
-    var lista = document.getElementById('listaResultados');
-    lista.innerHTML = '';
-    document.getElementById('avisoBusca').style.display = (resultados.length === 0) ? 'block' : 'none';
-    RESULTADOS_ATUAIS = {};
-    resultados.forEach(function (r) { RESULTADOS_ATUAIS[r.id] = r; });
-    resultados.forEach(function (r) {
-      var inicial = r.nome.trim().charAt(0).toUpperCase() || '?';
-      var btn = document.createElement('button');
-      btn.className = 'resultado';
-
-      // ponytail: monta via DOM (textContent) em vez de innerHTML+concat -
-      // nome/ID vêm do servidor, mas não custa nada não confiar em HTML livre aqui.
-      var avatar = document.createElement('span');
-      avatar.className = 'avatar';
-      avatar.textContent = inicial;
-
-      var info = document.createElement('span');
-      var nome = document.createElement('b');
-      nome.textContent = r.nome;
-      var idInfo = document.createElement('span');
-      idInfo.textContent = 'ID: ' + r.id;
-      info.appendChild(nome);
-      info.appendChild(idInfo);
-
-      btn.appendChild(avatar);
-      btn.appendChild(info);
-      btn.onclick = function () { selecionarMotorista(r.id); };
-      lista.appendChild(btn);
-    });
-  }
-
-  function selecionarMotorista(driverId) {
-    var info = RESULTADOS_ATUAIS[driverId];
-    if (!info) return;
-    estado.driverId = info.id;
-    estado.driverNome = info.nome;
-    estado.stationNome = info.stationNome || '';
-
-    var inicial = info.nome.trim().charAt(0).toUpperCase() || '?';
-    document.getElementById('avatarDriver').textContent = inicial;
-    document.getElementById('nomeDriverColeta').textContent = info.nome;
-    document.getElementById('stationDriverColeta').textContent = estado.stationNome || 'Estação não identificada';
-    document.getElementById('subtituloHeader').textContent = 'Oi, ' + info.nome.split(' ')[0] + '! Bora ajustar sua rota.';
-
-    irPara(2);
-    alternarModo('camera');
-  }
-
-  // ------- Passo 2: coleta -------
-  function alternarDica() {
-    document.getElementById('dicaMotivo').classList.toggle('aberta');
-  }
-
-  function alternarModo(modo) {
-    var painelLista = document.getElementById('painelLista');
-    var cameraStage = document.getElementById('cameraStage');
-    var dicaCamera = document.querySelector('.dica-camera');
-    var btnAlternar = document.getElementById('btnAlternarModo');
-
-    var mostraCamera = modo === 'camera';
-    cameraStage.style.display = mostraCamera ? 'block' : 'none';
-    dicaCamera.style.display = mostraCamera ? 'block' : 'none';
-    btnAlternar.style.display = mostraCamera ? 'block' : 'none';
-    painelLista.style.display = mostraCamera ? 'none' : 'block';
-
-    if (mostraCamera) iniciarCamera(); else pararCamera();
-  }
-
-  function iniciarCamera() {
-    if (CAMERA_ATIVA || typeof Html5Qrcode === 'undefined') return;
-    SCANNER = new Html5Qrcode('leitor');
-    SCANNER.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 260, height: 150 } },
-      function (textoLido) { aoLerCodigo(textoLido); },
-      function () {}
-    ).then(function () { CAMERA_ATIVA = true; })
-      .catch(function () {
-        mostrarToast('Não conseguimos acessar a câmera. Use "Digitar/colar".', 'erro');
-        alternarModo('lista');
-      });
-  }
-
-  function pararCamera() {
-    if (!CAMERA_ATIVA || !SCANNER) return;
-    SCANNER.stop().then(function () { SCANNER.clear(); CAMERA_ATIVA = false; }).catch(function () { CAMERA_ATIVA = false; });
-  }
-
-  function aoLerCodigo(textoBruto) {
-    var codigo = (textoBruto || '').trim().toUpperCase();
-    var agora = Date.now();
-    if (codigo === ultimoLido.codigo && (agora - ultimoLido.quando) < 2000) return;
-    ultimoLido = { codigo: codigo, quando: agora };
-    processarCodigo(codigo);
-  }
-
-  // ponytail: o "pulso" verde na câmera + a animação do item novo na lista partem do
-  // mesmo instante (scan bem-sucedido) de propósito - o olho acompanha o movimento
-  // câmera -> lista sem precisar procurar onde olhar.
-  function piscarCamera() {
-    var el = document.getElementById('cameraStage');
-    el.classList.remove('sucesso');
-    void el.offsetWidth;
-    el.classList.add('sucesso');
-  }
-
-  function processarCodigo(codigo) {
-    if (!PADRAO_BR.test(codigo)) {
-      beep(false);
-      mostrarToast('Código inválido: ' + codigo, 'erro');
-      return false;
-    }
-    if (COLETADOS_SET[codigo]) {
-      beep(false);
-      mostrarToast('Já bipado: ' + codigo, 'aviso');
-      return false;
-    }
-    COLETADOS_SET[codigo] = true;
-    COLETADOS.unshift(codigo);
-    beep(true);
-    if (CAMERA_ATIVA) piscarCamera();
-    renderizarLista(true);
-    return true;
-  }
-
-  function adicionarLote() {
-    var texto = document.getElementById('textoLote').value;
-    var partes = texto.split(/[\s,;]+/).map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
-    var adicionados = 0, rejeitados = 0;
-    partes.forEach(function (codigo) {
-      if (processarCodigo(codigo)) adicionados++; else rejeitados++;
-    });
-    document.getElementById('textoLote').value = '';
-    if (adicionados || rejeitados) {
-      mostrarToast(adicionados + ' adicionado' + (adicionados === 1 ? '' : 's') + (rejeitados ? ', ' + rejeitados + ' rejeitado' + (rejeitados === 1 ? '' : 's') : ''), adicionados ? 'sucesso' : 'erro');
-    }
-  }
-
-  function removerBr(codigo) {
-    delete COLETADOS_SET[codigo];
-    COLETADOS = COLETADOS.filter(function (c) { return c !== codigo; });
-    renderizarLista(false);
-  }
-
-  function renderizarLista(destacarNovo) {
-    var lista = document.getElementById('listaBrs');
-    document.getElementById('contadorBrs').textContent = COLETADOS.length;
-    document.getElementById('pluralBrs').textContent = COLETADOS.length === 1 ? '' : 's';
-    var btn = document.getElementById('btnEnviar');
-    btn.disabled = COLETADOS.length === 0;
-    btn.textContent = 'Enviar ' + COLETADOS.length + ' pacote' + (COLETADOS.length === 1 ? '' : 's');
-
-    if (!COLETADOS.length) {
-      lista.innerHTML = '<div class="lista-vazia">Nenhum código bipado ainda.</div>';
-      return;
-    }
-    lista.innerHTML = COLETADOS.map(function (codigo) {
-      return '<div class="item-br"><span class="codigo">' + codigo + '</span>' +
-        '<button class="remover" onclick="removerBr(\'' + codigo + '\')">✕</button></div>';
-    }).join('');
-    if (destacarNovo && lista.firstElementChild) {
-      lista.firstElementChild.classList.add('novo');
-    }
-  }
-
-  function tocarTom(freq, duracao, atraso) {
-    var t0 = AUDIO_CTX.currentTime + atraso;
-    var osc = AUDIO_CTX.createOscillator();
-    var gain = AUDIO_CTX.createGain();
-    osc.frequency.value = freq;
-    osc.connect(gain); gain.connect(AUDIO_CTX.destination);
-    gain.gain.setValueAtTime(.15, t0);
-    osc.start(t0);
-    osc.stop(t0 + duracao);
-  }
-
-  function beep(sucesso) {
-    try {
-      AUDIO_CTX = AUDIO_CTX || new (window.AudioContext || window.webkitAudioContext)();
-      if (sucesso) {
-        tocarTom(880, .09, 0);
-      } else {
-        // ponytail: bip duplo grave = alerta de negação (código inválido ou repetido),
-        // padrão que remete a leitor de código recusando a leitura
-        tocarTom(220, .1, 0);
-        tocarTom(220, .1, .14);
-      }
-    } catch (e) {}
-  }
-
-  var toastTimer;
-  function mostrarToast(msg, tipo) {
-    var el = document.getElementById('toast');
-    el.textContent = msg;
-    el.className = 'toast mostrar' + (tipo ? ' ' + tipo : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('mostrar'); }, 1800);
-  }
-
-  // ------- Contador pessoal (fica salvo só neste aparelho) -------
-  function registrarContadorPessoal(qtd) {
-    var total = parseInt(localStorage.getItem(CHAVE_CONTADOR_PESSOAL) || '0', 10) + qtd;
-    try { localStorage.setItem(CHAVE_CONTADOR_PESSOAL, total); } catch (e) {}
-    return total;
-  }
-
-  // ------- Envio -------
-  function enviarBrsAoServidor() {
-    if (!COLETADOS.length) return;
-    var btn = document.getElementById('btnEnviar');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Enviando...';
-    pararCamera();
-
-    obterTurnstileToken().then(function (turnstileToken) {
-      return fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'enviarBrs',
-          payload: { driverId: estado.driverId, driverNome: estado.driverNome, stationNome: estado.stationNome, brs: COLETADOS },
-          turnstileToken: turnstileToken
-        })
-      });
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (resp) {
-        // ponytail: fetch não estoura em 400/403, então sem esta checagem uma recusa
-        // do servidor caía no caminho de sucesso e mostrava "0 pacotes registrados
-        // com sucesso" na tela final - o motorista não via o motivo, e nem quem fosse
-        // investigar depois. Mostra a mensagem que o servidor mandou.
-        if (!resp || !resp.gravados) {
-          btn.disabled = false;
-          renderizarLista(false);
-          mostrarToast((resp && resp.erro) ? resp.erro : 'Não deu pra enviar agora. Tenta de novo.', 'erro');
-          return;
-        }
-        document.getElementById('descFinal').textContent = resp.gravados + ' pacote' + (resp.gravados === 1 ? '' : 's') + ' registrado' + (resp.gravados === 1 ? '' : 's') + ' com sucesso.';
-        var total = registrarContadorPessoal(resp.gravados);
-        if (total > 0) {
-          document.getElementById('totalPessoal').textContent = total;
-          document.getElementById('contadorPessoal').style.display = 'inline-flex';
-        }
-        irPara('final');
-      })
-      .catch(function () {
-        btn.disabled = false;
-        renderizarLista(false);
-        mostrarToast('Não deu pra enviar agora. Tenta de novo.', 'erro');
-      });
-  }
-
-  function recomecar() {
-    COLETADOS = [];
-    COLETADOS_SET = {};
-    renderizarLista(false);
-    irPara(2);
-    alternarModo('camera');
-  }
-</script>
 </body>
 </html>
