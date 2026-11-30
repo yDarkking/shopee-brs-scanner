@@ -58,6 +58,12 @@ function carregarRascunho() {
   var salvos = ler(chaveRascunho());
   COLETADOS = Array.isArray(salvos)
     ? salvos.filter(function (c) { return PADRAO_BR.test(c); }).slice(0, MAX_BRS) : [];
+  $('textoLote').value = ler(chaveTexto()) || '';
+}
+// o que foi digitado e ainda não entrou na lista também é guardado
+function chaveTexto() { return 'ajustaai_texto_' + motorista.id; }
+function salvarTexto() {
+  if (motorista) gravar(chaveTexto(), $('textoLote').value || null);
 }
 
 // ------- Rede -------
@@ -242,7 +248,15 @@ function mostrarMotorista(info, prefixo) {
   $('listaResultados').appendChild(btn);
 }
 
+// com envio em andamento a identidade não muda: a resposta mexe no rascunho de quem enviou
+function aguardandoEnvio() {
+  if (enviando) mostrarToast('Espera o envio terminar.', 'aviso');
+  return enviando;
+}
+
 function selecionarMotorista(info) {
+  if (aguardandoEnvio()) return;
+  if (!motorista || motorista.id !== info.id) $('textoLote').value = '';
   motorista = { id: info.id, nome: info.nome, stationNome: info.stationNome || '' };
   gravar('ajustaai_motorista', motorista);
   carregarRascunho();
@@ -260,9 +274,11 @@ function preencherMotorista() {
 }
 
 function esquecerMotorista() {
+  if (aguardandoEnvio()) return;
   gravar('ajustaai_motorista', null); // o rascunho dele continua salvo
   motorista = null;
   COLETADOS = [];
+  $('textoLote').value = '';
   $('inputBusca').value = '';
   $('subtituloHeader').textContent = 'Shopee Motoristas · pacotes fora de rota';
   prepararPassoBusca();
@@ -381,6 +397,7 @@ function adicionarLote() {
   });
   // o que não entrou continua no campo pra corrigir
   $('textoLote').value = sobraram.join('\n');
+  salvarTexto();
   if (!partes.length) return;
   salvarRascunho();
   renderizarLista(adicionados > 0);
@@ -516,7 +533,11 @@ function enviarBrs() {
     var novos = resp.gravados || 0;
     var antigos = resp.jaRegistrados || [];
     // o que já está registrado sai da lista; o resto continua pra tentar de novo
-    var resolvidos = (resp.registrados || (novos ? lote : [])).concat(antigos);
+    // resposta sem a lista (API antiga): só dá pra limpar se o lote inteiro foi gravado
+    var resolvidos = (resp.registrados || (novos === lote.length ? lote : [])).concat(antigos);
+    if (!resp.registrados && novos && novos < lote.length) {
+      return terminar(novos + ' de ' + lote.length + ' registrados. Não sabemos quais: a lista foi mantida.');
+    }
     if (!resolvidos.length) return terminar(resp.erro || 'Não deu pra enviar agora. Seus códigos estão salvos.');
 
     COLETADOS = COLETADOS.filter(function (c) { return resolvidos.indexOf(c) === -1; });
@@ -556,6 +577,7 @@ $('btnDica').onclick = function () {
 $('btnAlternarModo').onclick = function () { alternarModo('lista'); };
 $('btnVoltarCamera').onclick = function () { alternarModo('camera'); };
 $('btnAdicionar').onclick = adicionarLote;
+$('textoLote').addEventListener('input', salvarTexto);
 $('btnEnviar').onclick = enviarBrs;
 $('btnRecomecar').onclick = function () { modo = 'camera'; aplicarModo(); irPara(2, true); };
 
